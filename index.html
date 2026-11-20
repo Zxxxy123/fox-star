@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小狐狸摘星</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span class="moon"></span><span class="spark"></span></div>
+      <div class="brand-text"><h1>小狐狸摘星</h1><p>夜色草地上的取舍</p></div>
+    </div>
+    <div class="hud" id="hud" hidden>
+      <div class="pill pill-score">
+        <span class="star-ico" aria-hidden="true"></span>
+        <progress id="hudProgress" value="0" max="10" aria-label="星光进度"></progress>
+        <span><strong id="hudScore">0</strong><span class="muted" id="hudGoal"> / 10</span></span>
+      </div>
+      <div class="pill pill-time" id="pillTime">
+        <span class="dot"></span><strong id="hudTime">45.0</strong><span class="unit">秒</span>
+      </div>
+      <div class="pill pill-shield off" id="pillShield">
+        <span class="shield-ico" aria-hidden="true"></span>
+        <div class="shield-track"><i id="hudShieldBar"></i></div>
+        <strong id="hudShieldText">0.0</strong>
+      </div>
+    </div>
+    <button class="btn btn-small" id="btnPause" type="button" hidden>暂停</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="game" width="768" height="528" tabindex="-1" aria-label="小狐狸摘星游戏画面"></canvas>
+
+    <div class="overlay show" id="overlayMenu">
+      <div class="panel menu-panel">
+        <p class="eyebrow">夜色 · 星光 · 荆棘 · 萤火</p>
+        <h2>三个夜晚，帮小狐狸装满星光</h2>
+        <p class="lead">收集星光、规划护盾、累积连击，还要躲开巡逻的萤火虫。</p>
+        <div class="level-list" id="levelList">
+          <button class="level-card" type="button" data-level="1">
+            <span class="level-head"><b>第 1 关</b><span class="level-medal" data-medal>☆☆☆</span></span>
+            <span class="level-name">采摘星光</span>
+            <span class="level-meta">45 秒 · 目标 10</span>
+            <span class="level-best" data-best>最佳：暂无记录</span>
+          </button>
+          <button class="level-card" type="button" data-level="2">
+            <span class="level-head"><b>第 2 关</b><span class="level-medal" data-medal>☆☆☆</span></span>
+            <span class="level-name">萤火巡逻</span>
+            <span class="level-meta">50 秒 · 目标 13</span>
+            <span class="level-best" data-best>未解锁 · 先通过上一关</span>
+          </button>
+          <button class="level-card" type="button" data-level="3">
+            <span class="level-head"><b>第 3 关</b><span class="level-medal" data-medal>☆☆☆</span></span>
+            <span class="level-name">星潮深处</span>
+            <span class="level-meta">60 秒 · 目标 14</span>
+            <span class="level-best" data-best>未解锁 · 先通过上一关</span>
+          </button>
+        </div>
+        <ul class="menu-points">
+          <li><i class="mini-star" aria-hidden="true"></i>普通星 +1</li>
+          <li><i class="mini-gold" aria-hidden="true"></i>金星 +3</li>
+          <li><i class="mini-bubble" aria-hidden="true"></i>护盾 6 秒</li>
+          <li><i class="mini-combo" aria-hidden="true"></i>连击奖时间</li>
+        </ul>
+        <p class="hint">方向键 / WASD，或屏幕方向键移动</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlayBrief">
+      <div class="panel brief-panel">
+        <p class="eyebrow">出发前，先说清规则</p>
+        <h2 id="briefTitle">挑战 · 采摘星光</h2>
+        <p id="briefGoal" class="brief-goal"></p>
+        <ul id="briefRules" class="brief-rules"></ul>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnStart" type="button">开始</button>
+          <button class="btn" id="btnBriefMenu" type="button">返回菜单</button>
+        </div>
+        <p class="hint">方向键 / WASD，或屏幕方向键移动</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlayPause">
+      <div class="panel small-panel">
+        <h3>已暂停</h3>
+        <p class="muted">时间与护盾都暂停了。</p>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnResume" type="button">继续</button>
+          <button class="btn" id="btnPauseRestart" type="button">重来</button>
+          <button class="btn" id="btnPauseMenu" type="button">返回菜单</button>
+          <button class="btn btn-ghost" id="btnSound" type="button">音效 开</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlayResult">
+      <div class="panel small-panel">
+        <div class="result-head">
+          <div class="result-mark" id="resultMark" aria-hidden="true"></div>
+          <div><h3 id="resultTitle"></h3><p id="resultSub" class="muted"></p></div>
+        </div>
+        <div class="result-medals" id="resultMedals" aria-hidden="true"></div>
+        <p class="result-record" id="resultRecord"></p>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnNext" type="button" hidden>下一关</button>
+          <button class="btn" id="btnRetry" type="button">再试一次</button>
+          <button class="btn" id="btnResultMenu" type="button">返回菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="bot-badge" id="botBadge" hidden></div>
+  </main>
+
+  <nav class="touch-controls" aria-label="移动小狐狸">
+    <button type="button" data-dir="up" aria-label="向上">↑</button>
+    <button type="button" data-dir="left" aria-label="向左">←</button>
+    <button type="button" data-dir="down" aria-label="向下">↓</button>
+    <button type="button" data-dir="right" aria-label="向右">→</button>
+  </nav>
+
+  <p class="game-footer">普通星 +1 · 金星 +3 · 护盾 6 秒 · 3 秒内连收星星可累积连击<br>每 3 连击奖励 1 秒 · 护盾耗尽时若还在荆棘上，会被弹回空地并扣 3 秒。</p>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
