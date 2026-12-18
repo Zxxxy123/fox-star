@@ -1787,9 +1787,64 @@
     button.addEventListener('lostpointercapture', release);
   });
 
-  // 鼠标 / 触屏点击舞台也让画布获得焦点，方便键盘接管
-  stage.addEventListener('pointerdown', () => {
-    if (G.phase === 'playing') canvas.focus();
+  // 在游戏画面上按住并滑动，也能控制小狐狸（手机上除方向键外的第二套手势）
+  const swipe = { id: null, x: 0, y: 0 };
+  const SWIPE_DEADZONE = 14;
+  const SWIPE_CODE = 'swipe-dir';
+
+  function clearSwipe() {
+    swipe.id = null;
+    G.input.held = G.input.held.filter(h => h.code !== SWIPE_CODE);
+  }
+
+  function applySwipeDir(dx, dy) {
+    let dir = null;
+    if (Math.hypot(dx, dy) >= SWIPE_DEADZONE) {
+      if (Math.abs(dx) >= Math.abs(dy)) dir = dx > 0 ? 'right' : 'left';
+      else dir = dy > 0 ? 'down' : 'up';
+    }
+    G.input.held = G.input.held.filter(h => h.code !== SWIPE_CODE);
+    if (!dir) return;
+    const [x, y] = touchDirections[dir];
+    G.input.held.push({ code: SWIPE_CODE, x, y });
+    G.input.tap = { x, y, until: performance.now() + 110 };
+  }
+
+  // 鼠标 / 触屏按住画面：获得焦点，并开始识别滑动方向
+  stage.addEventListener('pointerdown', event => {
+    if (G.phase !== 'playing') return;
+    if (event.target.closest('button')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    canvas.focus({ preventScroll: true });
+    swipe.id = event.pointerId;
+    swipe.x = event.clientX;
+    swipe.y = event.clientY;
+    try { stage.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+  });
+
+  stage.addEventListener('pointermove', event => {
+    if (swipe.id !== event.pointerId || G.phase !== 'playing') return;
+    applySwipeDir(event.clientX - swipe.x, event.clientY - swipe.y);
+  });
+
+  function endSwipe(event) {
+    if (swipe.id !== event.pointerId) return;
+    clearSwipe();
+  }
+  stage.addEventListener('pointerup', endSwipe);
+  stage.addEventListener('pointercancel', endSwipe);
+  stage.addEventListener('lostpointercapture', event => {
+    if (swipe.id === event.pointerId) clearSwipe();
+  });
+
+  // 切换应用 / 锁屏时自动暂停，回来不会白白丢掉时间
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    G.input.held = [];
+    G.input.tap = null;
+    G.input.botDir = null;
+    clearSwipe();
+    if (G.phase === 'playing') pauseGame();
   });
 
   /* ============================================================

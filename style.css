@@ -17,10 +17,14 @@
 
 html, body { min-height: 100%; }
 
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
   padding: 22px 18px 30px;
   font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
   color: var(--ink);
   background:
     radial-gradient(1200px 700px at 15% -10%, rgba(88, 126, 190, 0.28), transparent 60%),
@@ -207,6 +211,8 @@ progress::-moz-progress-bar { background: #ffd166; border-radius: 99px; }
     0 26px 60px rgba(0, 0, 0, 0.5),
     0 0 0 1px rgba(255, 255, 255, 0.03) inset,
     0 0 60px rgba(80, 150, 200, 0.08);
+  /* 游戏进行中在画面上滑动即可控制方向，禁止页面跟随滚动 */
+  touch-action: none;
 }
 
 canvas {
@@ -501,6 +507,12 @@ canvas {
   color: #7f97ab;
 }
 
+.hint-mobile { display: none; }
+@media (pointer: coarse) {
+  .hint-desk { display: none; }
+  .hint-mobile { display: inline; }
+}
+
 .result-head {
   display: flex;
   align-items: center;
@@ -591,10 +603,14 @@ canvas {
   cursor: pointer;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: background 0.12s ease, transform 0.08s ease;
 }
 
-.touch-controls button:hover { background: rgba(40, 66, 92, 0.85); }
+@media (hover: hover) {
+  .touch-controls button:hover { background: rgba(40, 66, 92, 0.85); }
+}
 .touch-controls button.pressed { background: rgba(120, 210, 240, 0.28); transform: scale(0.96); }
 
 .touch-controls [data-dir="up"] { grid-area: up; }
@@ -613,6 +629,13 @@ canvas {
 
 @media (max-width: 640px) {
   body { padding: 14px 10px 22px; }
+  .app { width: 100%; }
+  .touch-controls {
+    grid-template-columns: repeat(3, 58px);
+    grid-template-rows: repeat(2, 50px);
+    gap: 9px;
+  }
+  .touch-controls button { font-size: 20px; border-radius: 14px; }
   .topbar { flex-wrap: wrap; row-gap: 8px; align-items: center; }
   .brand { order: 1; flex: 1 1 auto; }
   .brand-text p { display: none; }
@@ -647,4 +670,141 @@ canvas {
     overscroll-behavior: contain;
   }
   .panel { margin-top: 8px; }
+}
+
+/* ---------- 手机横屏：一屏放下游戏，方向键在右下角 ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    min-height: 0;
+    padding:
+      max(6px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+  .app {
+    width: 100%;
+    max-width: 1120px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    margin: 0 2px 6px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    flex: none;
+  }
+  .brand { order: 1; flex: 0 1 auto; gap: 8px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; }
+  .logo .moon { left: 6px; top: 6px; width: 15px; height: 15px; }
+  .logo .moon::after { right: -4px; top: -3px; width: 13px; height: 13px; }
+  .brand-text h1 { font-size: 15px; white-space: nowrap; }
+  .brand-text p { display: none; }
+  .hud {
+    order: 2;
+    flex: 0 1 auto;
+    margin-left: auto;
+    gap: 5px;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+  .hud .pill { flex: none; }
+  .pill { min-height: 27px; padding: 4px 8px; gap: 5px; font-size: 11px; }
+  .pill strong { font-size: 12px; }
+  progress { width: 46px; height: 6px; }
+  .shield-track { width: 34px; }
+  #btnPause { order: 3; margin-left: 0; padding: 6px 12px; font-size: 11px; white-space: nowrap; }
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #game {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 16px;
+    border: 1px solid rgba(150, 205, 255, 0.16);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  }
+  .game-footer { display: none; }
+  .touch-controls {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 40;
+    margin: 0;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 42px);
+    gap: 7px;
+    opacity: 0.94;
+  }
+  .touch-controls button {
+    font-size: 17px;
+    border-radius: 12px;
+    background: rgba(20, 38, 56, 0.84);
+    backdrop-filter: blur(6px);
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    padding: 12px;
+    overflow-y: auto;
+    place-items: start center;
+    overscroll-behavior: contain;
+  }
+  .panel {
+    width: min(100%, 600px);
+    margin: 2px 0;
+    padding: 16px 20px;
+  }
+  .panel h2 { font-size: 19px; margin-bottom: 6px; }
+  .panel h3 { font-size: 17px; }
+  .lead { font-size: 12px; line-height: 1.6; margin-bottom: 10px; }
+  .eyebrow { margin-bottom: 5px; }
+  .level-list { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .level-card { padding: 8px 10px; border-radius: 12px; }
+  .level-name { font-size: 13px; }
+  .level-meta, .level-best { font-size: 10px; }
+  .menu-points { margin-bottom: 10px; gap: 6px; }
+  .menu-points li { padding: 5px 9px; font-size: 11px; }
+  .brief-goal { margin-bottom: 8px; padding: 8px 11px; font-size: 12px; }
+  .brief-rules { line-height: 1.55; margin-bottom: 12px; font-size: 12px; }
+  .btn { padding: 8px 16px; font-size: 12px; }
+  .hint { margin-top: 8px; }
+}
+
+/* 小屏横屏：画面靠左，给右下角的方向键让出位置，避免挡住格子 */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 740px) {
+  .stage { justify-content: flex-start; }
+  #game { max-width: calc(100% - 174px); }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 560px) {
+  .brand-text h1 { display: none; }
+  .pill { padding: 4px 7px; }
+  progress { width: 40px; }
+  .shield-track { width: 28px; }
+  .touch-controls {
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 38px);
+    gap: 6px;
+  }
+  #game { max-width: calc(100% - 158px); }
 }
